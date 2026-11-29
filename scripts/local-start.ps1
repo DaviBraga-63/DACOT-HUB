@@ -37,7 +37,15 @@ function Wait-LocalService($process, $name, $probe) {
 }
 
 try {
-    if (Test-Path -LiteralPath $pidFile) { throw 'Existing service registry. Stop this profile first with local-stop.ps1.' }
+    if (Test-Path -LiteralPath $pidFile) {
+        $items = @(Get-Content -LiteralPath $pidFile -Raw | ConvertFrom-Json)
+        foreach ($item in $items) {
+            if (!$item.id -or !$item.started) { throw 'Invalid service registry. Inspect it before restarting.' }
+            if (Get-OwnedProcess $item) { throw 'Existing service registry. Stop this profile first with local-stop.ps1.' }
+        }
+        $archivedRegistry = Join-Path $state "processes.stale-$([guid]::NewGuid()).json"
+        Move-Item -LiteralPath $pidFile -Destination $archivedRegistry
+    }
     foreach ($port in $ports.Mongo, $ports.Hub, $ports.Gateway, $ports.Admin, $ports.Https) {
         $probe = New-Object Net.Sockets.TcpListener ([Net.IPAddress]::Loopback), $port
         try { $probe.Start() } catch { throw "Local port $port is occupied. No existing process was stopped." }
