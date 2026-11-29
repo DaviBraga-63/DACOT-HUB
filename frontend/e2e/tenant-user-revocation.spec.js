@@ -157,7 +157,7 @@ async function deleteEmployeeThroughHubUi(browser, tenant, user, timing) {
     }
   });
   await page.goto(`${HUB_UI}/login`);
-  await page.getByTestId("login-email").fill(ADMIN_EMAIL);
+  await page.getByTestId("login-identifier").fill(ADMIN_EMAIL);
   await page.getByTestId("login-password").fill(ADMIN_PASSWORD);
   const loginResponse = page.waitForResponse((response) =>
     response.url() === `${HUB_UI}/api/auth/login` && response.request().method() === "POST"
@@ -183,7 +183,7 @@ async function hubBrowserPage(browser, email = ADMIN_EMAIL, password = ADMIN_PAS
   const context = await browser.newContext();
   const page = await context.newPage();
   await page.goto(`${HUB_UI}/login`);
-  await page.getByTestId("login-email").fill(email);
+  await page.getByTestId("login-identifier").fill(email);
   await page.getByTestId("login-password").fill(password);
   await page.getByTestId("login-submit").click();
   await expect(page).toHaveURL(/\/painel$/);
@@ -332,7 +332,7 @@ test("handoff pela interface do Portal estabelece sessão no Pedidos", async ({ 
     context = await browser.newContext();
     const page = await context.newPage();
     await page.goto(`${HUB_UI}/login`);
-    await page.getByTestId("login-email").fill(restaurant.owner.email);
+    await page.getByTestId("login-identifier").fill(restaurant.owner.email);
     await page.getByTestId("login-password").fill(EMPLOYEE_PASSWORD);
     await page.getByTestId("login-submit").click();
     await expect(page).toHaveURL(/\/portal$/);

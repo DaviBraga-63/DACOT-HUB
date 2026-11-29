@@ -187,7 +187,7 @@ export default function AppLayout() {
         end={end}
         data-testid={testid}
         onClick={onNavigate}
-        className={({ isActive }) => `${variant === "desktop" ? "dh-topnav-link" : "dh-sidebar-link"} ${isActive ? `${variant === "desktop" ? "dh-topnav-link-active" : "dh-sidebar-link-active"}` : ""}`}
+        className={({ isActive }) => `${variant === "desktop" ? "dh-topnav-link" : "dh-sidebar-link"} ${isActive || (to === "/painel" && location.pathname === "/estatisticas") ? `${variant === "desktop" ? "dh-topnav-link-active" : "dh-sidebar-link-active"}` : ""}`}
       >
         <Icon size={18} strokeWidth={1.75} />
         <span>{label}</span>

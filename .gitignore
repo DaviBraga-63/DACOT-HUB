@@ -89,3 +89,27 @@ android-sdk/
 credentials.json
 *.key
 .credentials
+.local-dev/
+!scripts/local.env.example
+
+# Local access, databases and generated service state
+access.json
+ready.json
+ready.backup-*.json
+processes.json
+*.log
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.archive
+*.bson
+*.bson.gz
+*.pfx
+*.p12
+.pytest_cache/
+pytest-cache-files-*/
+.test-temp/
+develop-local/
+mongo-data/
+whatsapp-session/

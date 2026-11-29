@@ -14,6 +14,7 @@ import ForgotPassword from "@/pages/ForgotPassword";
 import ResetPassword from "@/pages/ResetPassword";
 import OwnerContactConfirmation from "@/pages/OwnerContactConfirmation";
 import Dashboard from "@/pages/Dashboard";
+import Statistics from "@/pages/Statistics";
 import FreshEntry from "@/pages/FreshEntry";
 import Clientes from "@/pages/Clientes";
 import ClienteNovo from "@/pages/ClienteNovo";
@@ -44,6 +45,7 @@ export default function App() {
             <Route path="/" element={<FreshEntry />} />
             <Route element={<ProtectedRoute><StaffRoute><AppLayout /></StaffRoute></ProtectedRoute>}>
               <Route path="/painel" element={<Dashboard />} />
+              <Route path="/estatisticas" element={<Statistics />} />
               <Route path="/clientes" element={<Clientes />} />
               <Route path="/clientes/novo" element={<ClienteNovo />} />
               <Route path="/clientes/:id" element={<ClienteDetalhes />} />
