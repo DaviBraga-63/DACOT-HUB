@@ -70,14 +70,9 @@ export function createConnection({ makeSocket, auth, logger, loggedOutCode, sche
           const cachedDevices = await socket.getUSyncDevices([sessionId], true, true);
           const refreshedDevices = await socket.getUSyncDevices([sessionId], false, true);
           const summarize = devices => {
-            const summary = { total: 0, pn: 0, lid: 0, unknown: 0 };
-            for (const device of Array.isArray(devices) ? devices : []) {
-              summary.total += 1;
-              if (typeof device?.jid === 'string' && device.jid.endsWith('@s.whatsapp.net')) summary.pn += 1;
-              else if (typeof device?.jid === 'string' && device.jid.endsWith('@lid')) summary.lid += 1;
-              else summary.unknown += 1;
-            }
-            return summary;
+            // Baileys 6.7.24 returns { user, device } without the JID server.
+            const total = Array.isArray(devices) ? devices.length : 0;
+            return { total, pn: 0, lid: 0, unknown: total };
           };
           const cacheProbe = summarize(cachedDevices), refreshedProbe = summarize(refreshedDevices);
           return {

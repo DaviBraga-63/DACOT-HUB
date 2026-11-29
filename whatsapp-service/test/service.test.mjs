@@ -424,8 +424,8 @@ test('own-device inspection is aggregate-only, refreshes once, and never sends a
     async getUSyncDevices(jids, useCache, ignoreZeroDevices) {
       calls.push([jids, useCache, ignoreZeroDevices]);
       return useCache
-        ? [{ jid: '5511987654321:3@s.whatsapp.net' }, { jid: 'opaque@lid' }]
-        : [{ jid: '5511987654321:3@s.whatsapp.net' }, { jid: 'opaque@lid' }, { jid: 'other@invalid' }];
+        ? [{ user: '5511987654321', device: 3 }, { user: 'opaque', device: 2 }]
+        : [{ user: '5511987654321', device: 3 }, { user: 'opaque', device: 2 }, { user: 'other', device: 1 }];
     },
   };
   const connection = createConnection({ makeSocket: () => socket,
@@ -434,8 +434,8 @@ test('own-device inspection is aggregate-only, refreshes once, and never sends a
   const result = await connection.inspectOwnDevices();
   assert.deepEqual(result, {
     state: 'collected', base_own_copy_for_pn_direct: true,
-    cache_probe: { total: 2, pn: 1, lid: 1, unknown: 0 },
-    refreshed_probe: { total: 3, pn: 1, lid: 1, unknown: 1 },
+    cache_probe: { total: 2, pn: 0, lid: 0, unknown: 2 },
+    refreshed_probe: { total: 3, pn: 0, lid: 0, unknown: 3 },
     aggregate_changed: true, identity_difference: 'not_collected',
   });
   assert.deepEqual(calls, [[[sessionId], true, true], [[sessionId], false, true]]);
