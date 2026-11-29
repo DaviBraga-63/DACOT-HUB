@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import importlib.util
 import secrets
@@ -185,7 +186,7 @@ def test_password_reset_survives_restart_and_missing_password_not_created(servic
     s.password = new_password
 
 
-def test_legacy_audit_dry_run_quarantine_idempotence_and_recovery(services):
+def test_legacy_audit_dry_run_quarantine_idempotence_and_recovery(services, monkeypatch):
     s, identity = services, services.restaurant()
     migration = load("audit_legacy", BACKEND / "audit_legacy_passwords.py")
     candidate = secrets.token_urlsafe(20)  # synthetic historical password, never real
@@ -202,7 +203,26 @@ def test_legacy_audit_dry_run_quarantine_idempotence_and_recovery(services):
     migration.inspect_accounts(s.db, candidate, True)
     assert s.db.tenant_users.find_one({"_id": uid})["token_version"] == after["token_version"]
     assert s.call("POST", "/portal/modules/orders/launch-token", headers=identity["headers"]).status_code == 401
-    reset_password(s, str(uid), before["email"], "restaurant", s.password)
+    # Issue through the production token generator against this disposable DB.
+    # The route then consumes that exact token across the process boundary.
+    import motor.motor_asyncio
+
+    for key in ("MONGO_URL", "DB_NAME", "JWT_SECRET", "PYTHON_DOTENV_DISABLED"):
+        monkeypatch.setenv(key, s.env[key])
+    hub = load("legacy_recovery_hub", BACKEND / "server.py")
+
+    async def issue():
+        client = motor.motor_asyncio.AsyncIOMotorClient(s.env["MONGO_URL"])
+        hub.db = client[s.env["DB_NAME"]]
+        try:
+            return await hub._issue_password_reset(str(uid), before["email"], "restaurant")
+        finally:
+            client.close()
+
+    raw = asyncio.run(issue())
+    payload = {"token": raw, "password": s.password}
+    assert s.call("POST", "/auth/reset-password", json=payload).status_code == 200
+    assert s.call("POST", "/auth/reset-password", json=payload).status_code == 400
     assert not s.db.tenant_users.find_one({"_id": uid})["password_reset_required"]
     assert s.login(before["email"], s.password)
 

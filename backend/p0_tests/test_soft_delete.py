@@ -23,6 +23,11 @@ def test_legacy_empty_fields_keep_access_and_still_revoke(services, deleted_valu
     """Only disposable P0 records are changed; deleted identities must stay revoked."""
     restaurant = services.restaurant()
     tenant_id, user_id = restaurant["tid"], restaurant["uid"]
+    user = services.db.tenant_users.find_one({"_id": ObjectId(user_id)})
+    reset = services.call("POST", f"/hub/tenants/{tenant_id}/users/{user_id}/reset-password")
+    reset.raise_for_status()
+    password = reset.json()["temp_password"]
+    old_session = services.login(user["email"], password)
     operator = "$unset" if deleted_value == "missing" else "$set"
     empty_value = "" if deleted_value == "missing" else None
     tenant_update = {operator: {"deleted_at": empty_value}}
@@ -43,6 +48,10 @@ def test_legacy_empty_fields_keep_access_and_still_revoke(services, deleted_valu
     )
 
     assert services.call("GET", f"/hub/tenants/{tenant_id}").status_code == 200
+    # The session issued with a newer token version must fail closed after
+    # that version disappears. A legitimate legacy account can log in again.
+    assert services.call("GET", "/portal/context", headers=old_session).status_code == 401
+    restaurant["headers"] = services.login(user["email"], password)
     assert services.call("GET", "/portal/context", headers=restaurant["headers"]).status_code == 200
     token = services.exchange(services.handoff(restaurant))
     assert token.status_code == 200, token.text
