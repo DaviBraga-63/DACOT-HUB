@@ -252,6 +252,7 @@ function TicketList({ staff, apiPath, basePath, initialStatus }) {
               Status
               <select className="dh-input min-h-11" value={filters.status} onChange={(event) => changeFilter("status", event.target.value)} data-testid="support-status-filter">
                 <option value="all">Todos</option>
+                <option value="open">Em aberto</option>
                 {Object.entries(SUPPORT_STATUSES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
               </select>
             </label>
@@ -300,11 +301,12 @@ export function SupportCenter({ staff = false }) {
   const [params] = useSearchParams();
   if (!canUseSupport(user, staff)) return <Navigate to={staff ? "/painel" : "/portal"} replace />;
   const requestedStatus = params.get("status");
-  const explicitStatus = ownerStatuses.find(([key]) => key === requestedStatus)?.[0];
+  const explicitStatus = (staff ? ["all", "open", ...Object.keys(SUPPORT_STATUSES)] : ownerStatuses.map(([key]) => key))
+    .find((key) => key === requestedStatus);
   return (
     <TicketList
-      key={staff ? "staff" : explicitStatus ?? "default"}
-      initialStatus={staff ? "all" : explicitStatus ?? "open"}
+      key={`${staff ? "staff" : "owner"}-${explicitStatus ?? "default"}`}
+      initialStatus={explicitStatus ?? (staff ? "all" : "open")}
       staff={staff}
       apiPath={staff ? "/hub/support" : "/portal/support"}
       basePath={staff ? "/suporte" : "/portal/suporte"}

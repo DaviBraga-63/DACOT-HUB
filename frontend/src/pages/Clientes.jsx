@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { Plus, Building2, ChevronRight, Trash2 } from "lucide-react";
@@ -19,6 +19,44 @@ const FILTERS = [
 ];
 
 export default function Clientes() {
+  const [params] = useSearchParams();
+  const kind = params.get("oportunidade");
+  return ["no_modules", "inventory", "analytics"].includes(kind)
+    ? <FilteredClients key={kind} kind={kind} />
+    : <ClientesList />;
+}
+
+function FilteredClients({ kind }) {
+  const [page, setPage] = useState(1);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    setResult(null);
+    setError(false);
+    api.get("/hub/overview/restaurants", { params: { kind, page }, signal: controller.signal })
+      .then(({ data }) => setResult(data))
+      .catch(() => { if (!controller.signal.aborted) setError(true); });
+    return () => controller.abort();
+  }, [kind, page]);
+  const labels = {
+    no_modules: "Restaurantes ativos sem módulo",
+    inventory: "Restaurantes com Pedidos sem Estoque & Compras",
+    analytics: "Restaurantes sem Análise & Decisão",
+  };
+  return <div className="space-y-6" data-testid="clientes-page">
+    <div><h1 className="text-3xl font-bold">Clientes</h1><p className="mt-2 text-[var(--dh-muted)]">{labels[kind]}</p></div>
+    <div className="dh-card p-6">
+      <Link to="/clientes" className="text-sm text-[var(--dh-accent)]">Ver todos os clientes</Link>
+      {error ? <p role="alert" className="mt-4">Não foi possível carregar os clientes.</p> : !result ? <p role="status" className="mt-4">Carregando…</p> : <>
+        {result.items.length ? <ul className="mt-4">{result.items.map((item) => <li key={item.id} className="border-b border-[var(--dh-border-soft)] py-3"><Link className="text-[var(--dh-accent)]" to={`/clientes/${item.id}`}>{item.name}</Link></li>)}</ul> : <p className="mt-4">Nenhum cliente encontrado.</p>}
+        <div className="mt-4 flex gap-3"><button className="dh-btn dh-btn-outline" disabled={page === 1} onClick={() => setPage((value) => value - 1)}>Anterior</button><button className="dh-btn dh-btn-outline" disabled={!result.has_next} onClick={() => setPage((value) => value + 1)}>Próxima</button></div>
+      </>}
+    </div>
+  </div>;
+}
+
+function ClientesList() {
   const { user } = useAuth();
   const canWrite = user?.role !== "viewer";
   const [rows, setRows] = useState([]);
