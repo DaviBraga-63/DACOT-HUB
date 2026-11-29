@@ -6,7 +6,7 @@ on:
       pedidos_ref:
         description: "Branch, tag ou SHA do DACOT-PEDIDOS para validar"
         required: true
-        default: "validation/tenant-user-revocation"
+        default: "f86ee66b079335f8e6e858f70137d69faf4f1c34"
         type: string
 
 permissions:
@@ -203,6 +203,7 @@ jobs:
           export NODE_EXTRA_CA_CERTS="$E2E_TLS_CA"
           printf '%s\n' "$JWT_SECRET" "$HANDOFF_JWT_SECRET" "$MODULE_API_KEY" "$E2E_ADMIN_PASSWORD" "$E2E_EMPLOYEE_PASSWORD" | sed 's/^/::add-mask::/'
           printf 'E2E_ADMIN_EMAIL=%s\nE2E_ADMIN_PASSWORD=%s\nE2E_EMPLOYEE_PASSWORD=%s\nE2E_TLS_CA=%s\n' "$E2E_ADMIN_EMAIL" "$E2E_ADMIN_PASSWORD" "$E2E_EMPLOYEE_PASSWORD" "$E2E_TLS_CA" >> "$GITHUB_ENV"
+          DB_NAME=hub_e2e python backend/migrate_auth_indexes.py --apply --confirm MIGRATE_AUTH_IDENTIFIER_INDEXES --backup-file "$RUNNER_TEMP/hub-e2e-index-metadata.json"
           (cd backend && DB_NAME=hub_e2e python -m uvicorn server:app --host 0.0.0.0 --port 8443 > "$RUNNER_TEMP/hub-e2e.log" 2>&1 & echo $! > "$RUNNER_TEMP/hub-e2e.pid")
           (cd DACOT-PEDIDOS/backend && DB_NAME=orders_e2e python -m uvicorn server:app --host 0.0.0.0 --port 8444 > "$RUNNER_TEMP/orders-e2e.log" 2>&1 & echo $! > "$RUNNER_TEMP/orders-e2e.pid")
           (cd frontend && HOST=0.0.0.0 PORT=3000 BROWSER=none REACT_APP_BACKEND_URL= yarn start > "$RUNNER_TEMP/hub-frontend-e2e.log" 2>&1 & echo $! > "$RUNNER_TEMP/hub-frontend-e2e.pid")
